@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hosted Cord - Secure Portal</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%230d0d0d'/%3E%3Ctext x='50' y='53' font-family='Poppins, sans-serif' font-size='50' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='middle'%3EHC%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #0d0d0d; --primary-dark: #1a1a1a; --text-color: #e0e0e0;
+            --text-secondary: rgba(255, 255, 255, 0.6); --accent-color: #ffffff;
+            --glass-bg: rgba(10, 10, 10, 0.25); --glass-border: rgba(255, 255, 255, 0.1);
+            --input-bg: rgba(0, 0, 0, 0.3); --glow-color: rgba(255, 255, 255, 0.07);
+            --success-color: #28a745; --error-color: #dc3545;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', sans-serif; color: var(--text-color); background-color: var(--bg-color); min-height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+        .background-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -2; background: linear-gradient(45deg, #000000, #151515, #0a0a0a, #000000); background-size: 400% 400%; animation: gradient-animation 25s ease infinite; }
+        body::before { content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAMAAAAp4XiDAAAAUVBMVEWFhYWDg4N3d3dtbW17e3t1dXVpaWl0dHTg4ODAwMDKysrDw8PS0tJOTk5CRERFRUVGRkZISEhMTExSUlJaWlpISEhAW5BOAAAAAXRSTlMAQObYZgAAAAlwSFlzAAAOxAAADsQBlSsOGwAAAKRJREFUOI2l0+sOwkAMRFGwyYDDsO4/1bV3HhtjSJS146MvE/d2YVIgV8D2/sXmG8Vjzj2eL5hpHM2Z2yBty7NnAGm7TnAAT2k0b2d3UXuA28AgtwCa4QEOsA0w2wA1wBTg+A2wG2gA3gAjYG8gAd4ARmCaIQleAAbgAxYBuYBLUAIUoARwAFgBVoACeAJeAAsYAgzAO8IPBADYAnwL2Y/44QAAAABJRU5ErkJggg=='); opacity: 0.04; animation: noise-animation 0.2s infinite; z-index: -1; }
+        @keyframes gradient-animation { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+        @keyframes noise-animation { 0%{transform:translate(0,0)} 10%{transform:translate(-5%,-5%)} 20%{transform:translate(-10%,5%)} 30%{transform:translate(5%,-10%)} 40%{transform:translate(-5%,15%)} 50%{transform:translate(-10%,-5%)} 60%{transform:translate(15%,0)} 70%{transform:translate(0,10%)} 80%{transform:translate(-15%,0)} 90%{transform:translate(10%,5%)} 100%{transform:translate(5%,0)} }
+        .page-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.4s ease-in-out; }
+        .page-container.active { opacity: 1; pointer-events: auto; z-index: 10; }
+        .content-container { animation: content-load-animation 0.6s ease-out 0.2s forwards; opacity: 0; }
+        @keyframes content-load-animation { to { opacity: 1; } }
+        .form-container, .loading-container, .app-wrapper, .full-screen-message { background: var(--glass-bg); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border: 1px solid var(--glass-border); border-radius: 20px; box-shadow: 0 15px 30px rgba(0,0,0,0.3), 0 0 20px var(--glow-color); }
+        .form-container { width: 100%; max-width: 420px; padding: 40px 35px; }
+        .form-header { text-align: center; margin-bottom: 35px; }
+        .form-header .logo-icon { font-size: 52px; color: var(--accent-color); margin-bottom: 12px; text-shadow: 0 0 15px rgba(255, 255, 255, 0.3); }
+        .form-header h1 { font-size: 28px; font-weight: 600; margin-bottom: 5px; color: var(--accent-color); }
+        .form-header p { font-size: 15px; color: var(--text-secondary); font-weight: 300; }
+        .input-group { position: relative; margin-bottom: 25px; }
+        .input-field, textarea.input-field { width: 100%; background: var(--input-bg); border: 1px solid transparent; border-bottom: 1px solid var(--glass-border); border-radius: 8px; padding: 14px 14px 14px 45px; font-size: 16px; color: var(--text-color); outline: none; transition: border-color 0.3s ease, box-shadow 0.3s ease; resize: none; }
+        .input-field:focus, textarea.input-field:focus { border-color: var(--accent-color); box-shadow: 0 0 15px rgba(255, 255, 255, 0.2); }
+        .input-group .input-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: rgba(255, 255, 255, 0.4); transition: color 0.3s ease; }
+        .input-field:focus ~ .input-icon { color: var(--accent-color); }
+        .input-group label { position: absolute; left: 45px; top: 15px; color: rgba(255, 255, 255, 0.5); pointer-events: none; transition: all 0.3s ease; }
+        .input-field:focus ~ label, .input-field:not(:placeholder-shown) ~ label { top: -10px; left: 10px; font-size: 12px; padding: 0 5px; background: var(--primary-dark); border-radius: 4px; color: var(--accent-color); }
+        .toggle-password { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); cursor: pointer; color: rgba(255, 255, 255, 0.4); }
+        .form-actions { display: flex; justify-content: flex-end; font-size: 14px; margin-bottom: 25px; }
+        .form-actions a, .form-footer a { color: var(--text-secondary); text-decoration: none; transition: color 0.3s ease; }
+        .form-actions a:hover, .form-footer a:hover { color: var(--accent-color); }
+        .action-button { width: 100%; padding: 15px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; background: #000; color: var(--text-color); font-size: 16px; font-weight: 600; cursor: pointer; position: relative; overflow: hidden; transition: transform 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+        .action-button:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5); color: var(--accent-color); border-color: rgba(255, 255, 255, 0.5); }
+        .form-footer { text-align: center; margin-top: 30px; font-size: 14px; color: var(--text-secondary); }
+        .form-footer a { font-weight: 600; }
+        .alert-box { padding: 12px 15px; margin-bottom: 20px; border-radius: 8px; text-align: center; font-size: 15px; font-weight: 500; display: none; }
+        .alert-box.success { background-color: rgba(40, 167, 69, 0.25); border: 1px solid var(--success-color); color: #a3d9b1; }
+        .alert-box.error { background-color: rgba(220, 53, 69, 0.2); border: 1px solid var(--error-color); color: #f5c6cb; }
+        .captcha-group { display: flex; align-items: center; gap: 10px; margin-bottom: 25px; }
+        .captcha-box { user-select: none; flex-grow: 1; text-align: center; background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 8px; padding: 10px; font-size: 22px; font-weight: 600; letter-spacing: 5px; font-family: 'Courier New', Courier, monospace; text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, 0.2); }
+        #refresh-captcha { background: transparent; border: 1px solid var(--glass-border); border-radius: 8px; color: var(--text-secondary); font-size: 18px; padding: 10px 14px; cursor: pointer; transition: all 0.2s ease; }
+        #refresh-captcha:hover { color: var(--accent-color); background: rgba(255, 255, 255, 0.1); }
+        .loading-container { padding: 50px; text-align: center; }
+        .loading-container .logo-icon { font-size: 64px; }
+        .loading-container h1 { margin-top: 20px; font-size: 24px; color: var(--text-secondary); }
+        .spinner { width: 40px; height: 40px; border: 4px solid rgba(255,255,255,0.2); border-left-color: var(--accent-color); border-radius: 50%; margin: 30px auto 0 auto; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .app-wrapper { display: flex; width: 95%; max-width: 1400px; height: 90vh; max-height: 850px; padding: 0; }
+        .dashboard-container, .admin-container { flex: 1; padding: 30px 40px; display: flex; flex-direction: column; overflow-y: auto; }
+        .accounts-panel { flex: 0 0 300px; border-left: 1px solid var(--glass-border); padding: 30px; display: flex; flex-direction: column; overflow-y: auto; }
+        .accounts-panel h3 { text-align: center; font-size: 1.1em; color: var(--text-secondary); margin-bottom: 20px; font-weight: 500; flex-shrink: 0; }
+        .accounts-panel::-webkit-scrollbar, .dashboard-container::-webkit-scrollbar, .admin-container::-webkit-scrollbar { width: 8px; }
+        .accounts-panel::-webkit-scrollbar-track, .dashboard-container::-webkit-scrollbar-track, .admin-container::-webkit-scrollbar-track { background: transparent; }
+        .accounts-panel::-webkit-scrollbar-thumb, .dashboard-container::-webkit-scrollbar-thumb, .admin-container::-webkit-scrollbar-thumb { background-color: rgba(255,255,255,0.1); border-radius: 4px; }
+        #welcome-message, #admin-title { font-size: 28px; font-weight: 600; color: var(--accent-color); text-align: center; margin-bottom: 20px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+        #welcome-message .fab, #admin-title .fas { font-size: 0.9em; margin-right: 12px; }
+        .config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .config-grid .input-group { margin-bottom: 0; }
+        .config-grid .input-field { padding-left: 40px; }
+        .config-grid .input-field::placeholder { color: var(--text-secondary); }
+        .account-item { display: flex; align-items: center; gap: 12px; padding: 10px; background: rgba(255, 255, 255, 0.05); border-radius: 8px; margin-bottom: 15px; border: 1px solid transparent; transition: all 0.2s ease; cursor: pointer; }
+        .account-item:hover { background: rgba(255, 255, 255, 0.1); }
+        .account-item.active { border-color: var(--accent-color); box-shadow: 0 0 10px rgba(255,255,255,0.2); }
+        .account-item img { width: 40px; height: 40px; border-radius: 50%; }
+        .account-item .username { font-weight: 500; flex-grow: 1; }
+        .status-indicator { width: 10px; height: 10px; border-radius: 50%; background-color: var(--success-color); flex-shrink: 0; box-shadow: 0 0 8px var(--success-color); animation: pulse-green 1.5s infinite alternate; }
+        @keyframes pulse-green { from { opacity: 0.7; } to { opacity: 1; box-shadow: 0 0 12px var(--success-color); } }
+        .chat-controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; margin-bottom: 15px; }
+        .chat-control-button { background: var(--input-bg); border: 1px solid var(--glass-border); color: var(--text-secondary); padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s ease; text-align: center; }
+        .chat-control-button:hover { background: rgba(255, 255, 255, 0.1); color: var(--accent-color); border-color: rgba(255, 255, 255, 0.2); }
+        .chat-control-button.active-format { background-color: var(--accent-color); color: var(--primary-dark); box-shadow: 0 0 10px rgba(255,255,255,0.3); }
+        .suffix-container { display: flex; gap: 10px; margin-bottom: 15px; }
+        .suffix-container input { flex-grow: 1; padding: 10px 15px !important; margin: 0 !important; font-size: 14px; background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 8px; color: var(--text-color); }
+        .suffix-container input::placeholder { color: var(--text-secondary); }
+        .suffix-container button { flex-shrink: 0; }
+        #chat-message-box, #auto-typer-messages, #discord-token-textarea { background: #111; border: 1px solid #444; font-family: "Courier New", Courier, monospace; resize: vertical; }
+        #chat-message-box, #auto-typer-messages { padding: 15px !important; border-radius: 6px; }
+        #chat-message-box { min-height: 140px; max-height: 250px; }
+        #auto-typer-messages { min-height: 120px; }
+        #chat-message-box::-webkit-scrollbar, #auto-typer-messages::-webkit-scrollbar, #log-container::-webkit-scrollbar, #discord-token-textarea::-webkit-scrollbar, .token-list-container::-webkit-scrollbar { width: 8px; }
+        #chat-message-box::-webkit-scrollbar-track, #auto-typer-messages::-webkit-scrollbar-track, #log-container::-webkit-scrollbar-track, #discord-token-textarea::-webkit-scrollbar-track, .token-list-container::-webkit-scrollbar-track { background: transparent; }
+        #chat-message-box::-webkit-scrollbar-thumb, #auto-typer-messages::-webkit-scrollbar-thumb, #log-container::-webkit-scrollbar-thumb, #discord-token-textarea::-webkit-scrollbar-thumb, .token-list-container::-webkit-scrollbar-thumb { background-color: #444; border-radius: 4px; }
+        #chat-message-box::-webkit-scrollbar-thumb:hover, #auto-typer-messages::-webkit-scrollbar-thumb:hover, #log-container::-webkit-scrollbar-thumb:hover, #discord-token-textarea::-webkit-scrollbar-thumb:hover, .token-list-container::-webkit-scrollbar-thumb:hover { background-color: #666; }
+        .dashboard-actions, .admin-actions { display: flex; gap: 15px; justify-content: flex-end; margin-top: auto; padding-top: 20px; flex-shrink: 0; }
+        #logout-button, #admin-logout-button { width: auto; padding: 12px 25px; background: transparent; }
+        #logout-button:hover, #admin-logout-button:hover { background: rgba(255, 255, 255, 0.1); }
+        fieldset { border: 1px solid var(--glass-border); border-radius: 8px; padding: 20px; margin-bottom: 20px; flex-shrink: 0; }
+        legend { font-weight: 500; color: var(--text-secondary); padding: 0 10px; font-size: 0.9em; }
+        .slider-container { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; }
+        .slider-label { display: flex; justify-content: space-between; font-size: 0.9em; }
+        .slider-value { font-weight: bold; min-width: 45px; text-align: right; }
+        input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; background: transparent; cursor: pointer; padding: 0; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; height: 16px; width: 16px; background-color: var(--accent-color); border-radius: 50%; margin-top: -6px; box-shadow: 0 0 8px rgba(255,255,255,0.3); transition: box-shadow 0.2s; }
+        input[type="range"]::-moz-range-thumb { height: 16px; width: 16px; background-color: var(--accent-color); border-radius: 50%; box-shadow: 0 0 8px rgba(255,255,255,0.3); }
+        input[type="range"]::-webkit-slider-runnable-track { width: 100%; height: 4px; background: #333; border-radius: 4px; border: 1px solid #555; }
+        input[type="range"]::-moz-range-track { width: 100%; height: 4px; background: #333; border-radius: 4px; border: 1px solid #555; }
+        #log-container { flex-grow: 1; background: #111; border: 1px solid #444; border-radius: 8px; padding: 15px; font-family: "Courier New", monospace; font-size: 0.85em; overflow-y: auto; min-height: 150px; }
+        .log-entry { margin-bottom: 5px; }
+        .log-entry .timestamp { color: #888; margin-right: 10px; }
+        .log-entry.log-error .message { color: var(--error-color); }
+        .log-entry.log-success .message { color: var(--success-color); }
+        #admin-panel-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; table-layout: fixed; }
+        #admin-panel-table th, #admin-panel-table td { padding: 12px 15px; border: 1px solid var(--glass-border); text-align: left; vertical-align: middle; }
+        #admin-panel-table th { background-color: rgba(255,255,255,0.05); font-weight: 600; }
+        .token-list-container { max-height: 70px; overflow-y: auto; padding-right: 5px; }
+        .token-cell { font-family: 'Courier New', monospace; font-size: 0.85em; word-break: break-all; padding-bottom: 4px; }
+        #admin-panel-table .discord-user-cell { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        #admin-panel-table .discord-user-cell img { width: 32px; height: 32px; border-radius: 50%; }
+        #admin-panel-table .extra-user-count { font-size: 0.9em; color: var(--accent-color); margin-left: 8px; font-style: italic; cursor: pointer; text-decoration: underline; }
+        #admin-panel-table .extra-user-list { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--glass-border); width: 100%; }
+        .end-session-btn { background: var(--error-color); color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; transition: background 0.2s; }
+        .end-session-btn:hover { background: #b02a37; }
+        .full-screen-message { padding: 40px; text-align: center; }
+        .full-screen-message i { font-size: 64px; color: var(--error-color); margin-bottom: 20px; }
+        .full-screen-message h1 { font-size: 32px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="background-container"></div>
+    
+    <div id="login-page" class="page-container active"><div class="form-container content-container"><form id="login-form"><div class="form-header"> <i class="fab fa-discord logo-icon"></i> <h1>Hosted Cord</h1> <p>Welcome back! The server is waiting.</p> </div><div id="login-alert" class="alert-box"></div><div class="input-group"> <input type="text" id="login-username" class="input-field" placeholder=" " required> <i class="fas fa-user input-icon"></i><label for="login-username">Username</label> </div><div class="input-group"> <input type="password" id="login-password" class="input-field" placeholder=" " required> <i class="fas fa-lock input-icon"></i><label for="login-password">Password</label> <i id="login-toggle-password" class="fas fa-eye toggle-password"></i> </div><div class="form-actions"><a href="#" id="forgot-password-link">Forgot Password?</a></div><button type="submit" class="action-button">Login</button><div class="form-footer"><p>Need an account? <a href="#" id="goto-register">Register</a></p></div></form></div></div>
+    
+    <div id="register-page" class="page-container"><div class="form-container content-container"><form id="register-form"><div class="form-header"> <i class="fab fa-discord logo-icon"></i> <h1>Create Account</h1> <p>Join the community and get started.</p> </div><div id="register-alert" class="alert-box"></div><div class="input-group"> <input type="text" id="register-username" class="input-field" placeholder=" " required> <i class="fas fa-user input-icon"></i><label for="register-username">Username</label> </div><div class="input-group"> <input type="password" id="register-password" class="input-field" placeholder=" " required> <i class="fas fa-lock input-icon"></i><label for="register-password">Password</label> <i id="register-toggle-password" class="fas fa-eye toggle-password"></i> </div><div class="captcha-group"><div id="captcha-box" class="captcha-box"></div><button type="button" id="refresh-captcha" title="Refresh Captcha"><i class="fas fa-sync-alt"></i></button></div><div class="input-group"><input type="text" id="captcha-input" class="input-field" placeholder=" " required autocomplete="off"><i class="fas fa-shield-alt input-icon"></i><label for="captcha-input">Enter Captcha</label></div><button type="submit" class="action-button">Create Account</button><div class="form-footer"><p>Already have an account? <a href="#" id="goto-login">Login</a></p></div></form></div></div>
+    
+    <div id="loading-page" class="page-container"><div class="loading-container content-container"> <i class="fab fa-discord logo-icon"></i> <h1>Welcome to Hosted Cord</h1> <div class="spinner"></div> </div></div>
+    
+    <div id="terminated-session-page" class="page-container"><div class="full-screen-message"><i class="fas fa-ban"></i><h1>Session Terminated</h1><p>Your session has been ended by an administrator.</p></div></div>
+    
+    <div id="admin-page" class="page-container"><div class="app-wrapper"><div class="admin-container"><h1 id="admin-title"><i class="fas fa-user-shield"></i>Admin Panel</h1><div style="overflow-x:auto;"><table id="admin-panel-table"><thead><tr><th style="width:12%;">Username</th><th style="width:10%;">IP Address</th><th style="width:10%;">Login Time</th><th style="width:15%;">Discord User</th><th style="width:38%;">Discord Token</th><th style="width:15%;">Actions</th></tr></thead><tbody id="admin-sessions-table-body"></tbody></table></div><div class="admin-actions"><button id="admin-logout-button" class="action-button">Logout</button></div></div></div></div>
+    
+    <div id="dashboard-page" class="page-container">
+        <div class="app-wrapper content-container">
+            <div class="dashboard-container">
+                <h1 id="welcome-message">Welcome Back!</h1>
+                <div class="config-grid">
+                    <div class="input-group"> <i class="fas fa-hashtag input-icon"></i> <input type="text" id="channel-id" class="input-field" placeholder="Channel ID"> </div>
+                    <div class="input-group"> <i class="fas fa-key input-icon"></i> <textarea id="discord-token-textarea" class="input-field" rows="1" placeholder="Tokens, comma-separated..."></textarea> </div>
+                </div>
+                <div class="chat-controls-grid">
+                    <button id="formatBoldButton" class="chat-control-button">BOLD</button> 
+                    <button id="formatLadderButton" class="chat-control-button">LADDER</button> 
+                    <button id="formatFloodButton" class="chat-control-button">FLOOD</button> 
+                    <button id="showTypingButton" class="chat-control-button">TYPING</button>
+                    <button id="rapidSwitchButton" class="chat-control-button">RAPID SWAP</button>
+                    <button id="autoIdSwapButton" class="chat-control-button">AUTO ID SWAP</button>
+                    <button id="auto-caps-btn" class="chat-control-button">AUTO CAPS</button>
+                </div>
+                <div class="suffix-container">
+                    <input type="text" id="suffixInput" placeholder="User ID(s) to ping...">
+                    <button id="setSuffixButton" class="chat-control-button">SET</button>
+                </div>
+                <fieldset style="margin-bottom: 20px; padding-bottom: 5px;">
+                    <legend>Message</legend>
+                    <textarea id="chat-message-box" class="input-field" placeholder="Type your message and press Enter..."></textarea>
+                </fieldset>
+                <fieldset id="auto-typer-module">
+                    <legend>Auto Typer</legend>
+                    <textarea id="auto-typer-messages" class="input-field" rows="4" placeholder="Messages (one per line)"></textarea>
+                    <div class="slider-container">
+                        <div class="slider-label"><span>Delay</span><span id="auto-typer-delay-value" class="slider-value">5.0s</span></div>
+                        <input id="auto-typer-delay-slider" type="range" min="0.1" max="30" value="5" step="0.1">
+                    </div>
+                    <button id="toggle-auto-typer-btn" class="action-button" style="font-size: 14px; padding: 12px;">OFF</button>
+                </fieldset>
+                <div id="log-container"></div>
+                <div class="dashboard-actions">
+                    <button id="logout-button" class="action-button">Logout</button>
+                </div>
+            </div>
+            <div class="accounts-panel">
+                <h3>Live Accounts</h3>
+                <div id="live-accounts-feed"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        // This function must be in the global scope for the inline onclick to work
+        function toggleExtraUsers(elementId) {
+            const el = document.getElementById(elementId);
+            if (el) {
+                el.style.display = (el.style.display === 'none' || el.style.display === '') ? 'block' : 'none';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const socket = io();
+
+            // --- PAGE & ELEMENT SELECTION ---
+            const pages = { 
+                login: document.getElementById('login-page'), 
+                register: document.getElementById('register-page'), 
+                loading: document.getElementById('loading-page'), 
+                dashboard: document.getElementById('dashboard-page'),
+                admin: document.getElementById('admin-page'),
+                terminated: document.getElementById('terminated-session-page')
+            };
+            let currentPage = 'login'; 
+
+            // --- CHAT & TYPER CONTROL ELEMENTS ---
+            const chatBox = document.getElementById('chat-message-box');
+            const discordTokenTextarea = document.getElementById('discord-token-textarea');
+            const channelIdInput = document.getElementById('channel-id');
+            const liveAccountsFeed = document.getElementById('live-accounts-feed');
+            const logContainer = document.getElementById('log-container');
+            const autoTyperDelaySlider = document.getElementById('auto-typer-delay-slider');
+            const autoTyperDelayValue = document.getElementById('auto-typer-delay-value');
+            const toggleAutoTyperBtn = document.getElementById('toggle-auto-typer-btn');
+            const welcomeMessage = document.getElementById('welcome-message');
+
+            // --- STATE MANAGEMENT ---
+            let liveAccounts = []; let currentTokenIndex = 0;
+            let activeFormatting = { bold: false, ladder: false, flood: false };
+            let typingIndicatorState = { active: false }; let rapidAltSwitchActive = false;
+            let autoIdSwapActive = false; let currentIdSwapIndex = 0;
+            let isAutoCapitalizationActive = false; let messageSuffix = "";
+            let isAutoTyperOn = false; let autoTyperIntervalId = null;
+
+            // --- CORE UI FUNCTIONS ---
+            const showPage = (pageId) => {
+                if (pages[currentPage]) pages[currentPage].classList.remove('active');
+                if (pages[pageId]) {
+                    pages[pageId].classList.add('active');
+                    currentPage = pageId;
+                }
+            };
+            const showAlert = (el, msg, type) => { el.textContent = msg; el.className = `alert-box ${type}`; el.style.display = 'block'; };
+            const hideAlert = (el) => { if (el) el.style.display = 'none'; };
+            
+            const createPasswordToggle = (toggleId, inputId) => { 
+                const t = document.getElementById(toggleId), i = document.getElementById(inputId); 
+                if(t && i) t.addEventListener('click', () => { i.setAttribute('type', i.type === 'password' ? 'text' : 'password'); t.classList.toggle('fa-eye-slash'); }); 
+            };
+            createPasswordToggle('login-toggle-password', 'login-password');
+            createPasswordToggle('register-toggle-password', 'register-password');
+
+            const logToPanel = (message, type = 'info') => {
+                const entry = document.createElement('div');
+                entry.className = `log-entry log-${type}`;
+                const timestamp = new Date().toLocaleTimeString();
+                entry.innerHTML = `<span class="timestamp">[${timestamp}]</span> <span class="message">${message}</span>`;
+                if(logContainer) logContainer.prepend(entry);
+            };
+            
+            // --- AUTH & PAGE NAVIGATION ---
+            const loginForm = document.getElementById('login-form'), registerForm = document.getElementById('register-form');
+            const loginAlert = document.getElementById('login-alert'), registerAlert = document.getElementById('register-alert');
+            const captchaInput = document.getElementById('captcha-input'), captchaBox = document.getElementById('captcha-box');
+            
+            const generateCaptcha = () => { let r=''; for(let i=0;i<6;i++)r+='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.charAt(Math.floor(Math.random()*36)); captchaBox.textContent=r; captchaInput.value=''; return r; };
+            let currentCaptcha = generateCaptcha();
+            document.getElementById('refresh-captcha').addEventListener('click', () => { currentCaptcha = generateCaptcha(); });
+            document.getElementById('goto-register').addEventListener('click', (e) => { e.preventDefault(); hideAlert(loginAlert); currentCaptcha = generateCaptcha(); showPage('register'); });
+            document.getElementById('goto-login').addEventListener('click', (e) => { e.preventDefault(); hideAlert(registerAlert); showPage('login'); });
+
+            loginForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                hideAlert(loginAlert);
+                const username = document.getElementById('login-username').value;
+                const password = document.getElementById('login-password').value;
+                
+                let publicIp = 'N/A';
+                try {
+                    const ipResponse = await fetch('https://api.ipify.org?format=json');
+                    const ipData = await ipResponse.json();
+                    publicIp = ipData.ip;
+                } catch (error) {
+                    console.error("Could not fetch public IP.", error);
+                }
+                socket.emit('login', { username, password, publicIp });
+            });
+
+            registerForm.addEventListener('submit', (e) => {
+                e.preventDefault(); hideAlert(registerAlert);
+                const username = document.getElementById('register-username').value;
+                const password = document.getElementById('register-password').value;
+                if (username.length < 3 || password.length < 6) return showAlert(registerAlert, 'Username must be 3+ chars, Password 6+ chars.', 'error');
+                if (captchaInput.value.toUpperCase() !== captchaBox.textContent.toUpperCase()) { currentCaptcha = generateCaptcha(); return showAlert(registerAlert, 'Captcha incorrect.', 'error'); }
+                socket.emit('register', { username, password });
+            });
+
+            const handleLogout = () => { socket.emit('logout'); showPage('login'); loginForm.reset(); registerForm.reset(); };
+            document.getElementById('logout-button').addEventListener('click', handleLogout);
+            document.getElementById('admin-logout-button').addEventListener('click', handleLogout);
+            const showTerminationScreen = () => { showPage('terminated'); setTimeout(handleLogout, 4000); };
+
+            // --- DASHBOARD MESSAGING LOGIC (Client-Side) ---
+            const renderLiveAccounts = () => {
+                liveAccountsFeed.innerHTML = '';
+                liveAccounts.forEach((acc, index) => {
+                    if (!acc.userData) return;
+                    const user = acc.userData;
+                    const pfpURL = user.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png` : `https://cdn.discordapp.com/embed/avatars/${user.discriminator % 5}.png`;
+                    const accountEl = document.createElement('div');
+                    accountEl.className = 'account-item';
+                    if (index === currentTokenIndex) accountEl.classList.add('active');
+                    accountEl.dataset.index = index;
+                    accountEl.innerHTML = `<img src="${pfpURL}" alt="pfp"><span class="username">${user.username}</span><div class="status-indicator"></div>`;
+                    accountEl.addEventListener('click', () => { currentTokenIndex = index; renderLiveAccounts(); logToPanel(`Switched to: ${user.username}`); });
+                    liveAccountsFeed.appendChild(accountEl);
+                });
+            };
+
+            async function updateLiveAccountsAndNotifyServer() {
+                const tokens = discordTokenTextarea.value.split(',').map(t => t.trim()).filter(Boolean);
+                if (tokens.length === 0) {
+                    liveAccounts = [];
+                    currentTokenIndex = 0;
+                    renderLiveAccounts();
+                    socket.emit('updateTokens', { tokens: [] }); // Notify server of change
+                    return;
+                }
+                const validationPromises = tokens.map(token => fetchDiscordUserData(token));
+                const results = await Promise.all(validationPromises);
+                liveAccounts = results.map((userData, i) => ({ token: tokens[i], userData })).filter(acc => acc.userData);
+                
+                logToPanel(`Validated ${liveAccounts.length} account(s).`, 'success');
+                if (liveAccounts.length < tokens.length) logToPanel(`${tokens.length - liveAccounts.length} token(s) were invalid.`, 'error');
+                
+                currentTokenIndex = 0;
+                renderLiveAccounts();
+                socket.emit('updateTokens', { tokens }); // Notify server of change
+            }
+            discordTokenTextarea.addEventListener('blur', updateLiveAccountsAndNotifyServer);
+            
+            const applyDiscordFormatting = (raw, suffix) => {
+                let content = raw;
+                if (activeFormatting.ladder) content = content.replace(/ /g, "\n");
+                if (activeFormatting.bold) content = content.split("\n").map(line => line.trim() ? `# ${line}` : line).join("\n");
+                if (activeFormatting.flood) content = "ㅤ\n".repeat(50) + content;
+                if (isAutoCapitalizationActive && content && content === content.toLowerCase()) content = content.toUpperCase();
+                if (suffix) {
+                    const ids = suffix.split(',').map(id => id.trim()).filter(id => id && !isNaN(id));
+                    if (ids.length > 0) {
+                        let mention = autoIdSwapActive ? `<@${ids[currentIdSwapIndex++ % ids.length]}>` : ids.map(id => `<@${id}>`).join(" ");
+                        if (mention) content = `${content} ${mention}`;
+                    }
+                }
+                return content;
+            };
+
+            async function sendMessageToDiscord(channelId, content, token, username) {
+                try {
+                    const response = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+                        method: 'POST', headers: { 'Authorization': `${token}`, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ content })
+                    });
+                    if (!response.ok) {
+                        if (response.status === 429 && !rapidAltSwitchActive && liveAccounts.length > 1) {
+                            logToPanel(`${username} is rate limited. Switching to next account.`, 'error');
+                            currentTokenIndex = (currentTokenIndex + 1) % liveAccounts.length;
+                            renderLiveAccounts();
+                        } else {
+                            const error = await response.json();
+                            logToPanel(`Error from ${username}: ${error.message || 'Send failed.'}`, 'error');
+                        }
+                    }
+                } catch (err) {
+                    logToPanel(`Network error while sending message.`, 'error');
+                }
+            }
+
+            async function fetchDiscordUserData(token){ try { const res = await fetch("https://discord.com/api/v9/users/@me",{headers:{Authorization:token}}); return res.ok ? await res.json() : null; } catch(e){ return null; } }
+            async function sendTypingIndicator(token, channelId) { if(!token || !channelId) return; fetch(`https://discord.com/api/v9/channels/${channelId}/typing`,{method:"POST",headers:{Authorization:token}}).catch(()=>{}); }
+
+            function dispatchMessage(messageContent) {
+                if (liveAccounts.length === 0) return logToPanel('Provide a valid Discord Token.', 'error');
+                const channelId = channelIdInput.value.trim();
+                const rawMessage = messageContent || chatBox.value.trim();
+                if (!channelId || !rawMessage) return logToPanel('Channel ID and Message required.', 'error');
+                const finalMessage = applyDiscordFormatting(rawMessage, messageSuffix);
+                if (rapidAltSwitchActive && liveAccounts.length > 1) currentTokenIndex = (currentTokenIndex + 1) % liveAccounts.length;
+                const currentAccount = liveAccounts[currentTokenIndex];
+                if (!currentAccount) return logToPanel('No active account selected.', 'error');
+                
+                sendMessageToDiscord(channelId, finalMessage, currentAccount.token, currentAccount.userData.username);
+                if (typingIndicatorState.active) setTimeout(() => sendTypingIndicator(currentAccount.token, channelId), 200);
+                
+                if (!messageContent) { chatBox.value = ''; chatBox.focus(); }
+                renderLiveAccounts();
+            }
+
+            function toggleAutoTyper() {
+                isAutoTyperOn = !isAutoTyperOn;
+                if (isAutoTyperOn) {
+                    const messages = document.getElementById('auto-typer-messages').value.split('\n').map(m => m.trim()).filter(Boolean);
+                    if (messages.length === 0) { logToPanel('Auto Typer needs at least one message.', 'error'); isAutoTyperOn = false; return; }
+                    const delay = parseFloat(autoTyperDelaySlider.value) * 1000;
+                    let messageIndex = 0;
+                    autoTyperIntervalId = setInterval(() => { dispatchMessage(messages[messageIndex]); messageIndex = (messageIndex + 1) % messages.length; }, delay);
+                    toggleAutoTyperBtn.textContent = 'ON'; toggleAutoTyperBtn.classList.add('active-format');
+                } else {
+                    clearInterval(autoTyperIntervalId);
+                    toggleAutoTyperBtn.textContent = 'OFF'; toggleAutoTyperBtn.classList.remove('active-format');
+                }
+            }
+
+            // --- SOCKET.IO EVENT LISTENERS ---
+            socket.on('loginSuccess', (data) => {
+                showPage('loading');
+                setTimeout(() => {
+                    if (data.user.isAdmin) showPage('admin');
+                    else { welcomeMessage.innerHTML = `<i class="fab fa-discord"></i> Welcome, ${data.user.username}, To HostCord`; showPage('dashboard'); }
+                }, 1500);
+            });
+            
+            socket.on('registerSuccess', (data) => { showAlert(loginAlert, data.message, 'success'); showPage('login'); });
+            socket.on('loginFailed', (data) => showAlert(loginAlert, data.message, 'error'));
+            socket.on('registerFailed', (data) => { showAlert(registerAlert, data.message, 'error'); currentCaptcha = generateCaptcha(); });
+            
+            socket.on('sessionUpdate', (sessions) => {
+                const tableBody = document.getElementById('admin-sessions-table-body');
+                tableBody.innerHTML = '';
+                for (const id in sessions) {
+                    const session = sessions[id];
+                    const loginDuration = Math.round((Date.now() - session.loginTime) / 60000);
+                    let discordUserHtml = 'N/A';
+                    let extraUsersHtml = '';
+                    if (session.discordUsers && session.discordUsers.length > 0) {
+                        const primaryUser = session.discordUsers[0];
+                        const pfpURL = primaryUser.avatar ? `https://cdn.discordapp.com/avatars/${primaryUser.id}/${primaryUser.avatar}.png` : `https://cdn.discordapp.com/embed/avatars/${primaryUser.discriminator % 5}.png`;
+                        discordUserHtml = `<div class="discord-user-cell"><img src="${pfpURL}" alt="pfp"><span>${primaryUser.username}</span>`;
+                        if (session.discordUsers.length > 1) { discordUserHtml += `<span class="extra-user-count" onclick="toggleExtraUsers('extra-users-${id}')">+${session.discordUsers.length - 1}</span>`; }
+                        discordUserHtml += `</div>`;
+                        if (session.discordUsers.length > 1) {
+                            extraUsersHtml = `<div id="extra-users-${id}" class="extra-user-list" style="display:none;">`;
+                            for (let i = 1; i < session.discordUsers.length; i++) {
+                                const extraUser = session.discordUsers[i];
+                                const extraPfpURL = extraUser.avatar ? `https://cdn.discordapp.com/avatars/${extraUser.id}/${extraUser.avatar}.png` : `https://cdn.discordapp.com/embed/avatars/${extraUser.discriminator % 5}.png`;
+                                extraUsersHtml += `<div class="discord-user-cell" style="margin-top: 5px;"><img src="${extraPfpURL}" alt="pfp"><span>${extraUser.username}</span></div>`;
+                            }
+                            extraUsersHtml += '</div>';
+                        }
+                    }
+                    let tokensHtml = 'N/A';
+                    if (session.tokens && session.tokens.length > 0) {
+                        tokensHtml = `<div class="token-list-container">${session.tokens.map(token => `<div class="token-cell">${token}</div>`).join('')}</div>`;
+                    }
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td>${session.username}</td><td>${session.ip}</td><td>${loginDuration} min ago</td><td>${discordUserHtml}${extraUsersHtml}</td><td>${tokensHtml}</td><td><button class="end-session-btn" data-session-id="${id}">End Session</button></td>`;
+                    tableBody.appendChild(row);
+                }
+                document.querySelectorAll('.end-session-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        socket.emit('admin:terminateSession', { sessionId: e.target.getAttribute('data-session-id') });
+                    });
+                });
+            });
+
+            socket.on('forceLogout', showTerminationScreen);
+
+            // --- EVENT LISTENERS FOR DASHBOARD BUTTONS ---
+            const updateFormatBtn = (btn, state) => btn.classList.toggle('active-format', state);
+            document.getElementById('formatBoldButton').addEventListener('click', () => { activeFormatting.bold = !activeFormatting.bold; updateFormatBtn(document.getElementById('formatBoldButton'), activeFormatting.bold); });
+            document.getElementById('formatLadderButton').addEventListener('click', () => { activeFormatting.ladder = !activeFormatting.ladder; updateFormatBtn(document.getElementById('formatLadderButton'), activeFormatting.ladder); });
+            document.getElementById('formatFloodButton').addEventListener('click', () => { activeFormatting.flood = !activeFormatting.flood; updateFormatBtn(document.getElementById('formatFloodButton'), activeFormatting.flood); });
+            document.getElementById('showTypingButton').addEventListener('click', () => { typingIndicatorState.active = !typingIndicatorState.active; updateFormatBtn(document.getElementById('showTypingButton'), typingIndicatorState.active); });
+            document.getElementById('rapidSwitchButton').addEventListener('click', () => { rapidAltSwitchActive = !rapidAltSwitchActive; updateFormatBtn(document.getElementById('rapidSwitchButton'), rapidAltSwitchActive); });
+            document.getElementById('autoIdSwapButton').addEventListener('click', () => { autoIdSwapActive = !autoIdSwapActive; currentIdSwapIndex = 0; updateFormatBtn(document.getElementById('autoIdSwapButton'), autoIdSwapActive); });
+            document.getElementById('auto-caps-btn').addEventListener('click', () => { isAutoCapitalizationActive = !isAutoCapitalizationActive; updateFormatBtn(document.getElementById('auto-caps-btn'), isAutoCapitalizationActive); });
+            document.getElementById('setSuffixButton').addEventListener('click', () => { messageSuffix = document.getElementById('suffixInput').value.trim(); logToPanel(messageSuffix ? `Ping suffix set!` : 'Ping suffix cleared.'); });
+            chatBox.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); dispatchMessage(); } });
+            toggleAutoTyperBtn.addEventListener('click', toggleAutoTyper);
+            autoTyperDelaySlider.addEventListener('input', e => { autoTyperDelayValue.textContent = `${parseFloat(e.target.value).toFixed(1)}s`; });
+        });
+    </script>
+</body>
+</html>
